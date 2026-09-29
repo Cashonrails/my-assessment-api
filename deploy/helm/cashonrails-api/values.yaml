@@ -1,0 +1,81 @@
+namespace: cashonrails
+
+replicaCount: 1
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+# Disabled by default: no CashOnRails-owned domain exists yet (external prerequisite - see the
+# platform report). Turn on per-environment only once a real host is available; the chart already
+# fails closed (see templates/ingress.yaml) if enabled without a host/clusterIssuer.
+ingress:
+  enabled: false
+  className: nginx
+  clusterIssuer: ""
+  host: ""
+  # true once the shared NLB terminates TLS with an ACM cert (see terraform/aws/modules/acm) -
+  # skips the cert-manager annotation/tls block, since nginx then only ever sees plain HTTP.
+  acmTlsTermination: false
+
+probes:
+  liveness:
+    path: /api/v1/health
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  readiness:
+    path: /api/v1/ready
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# 82 = www-data's real UID/GID in the image - kubelet can't verify a named USER is non-root without it.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 82
+  runAsGroup: 82
+
+containerSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 82
+  runAsGroup: 82
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+
+config:
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  LOG_CHANNEL: "stderr"
+  DB_CONNECTION: "pgsql"
+  DB_PORT: "15432" # off the 5432 default - see terraform/aws/modules/rds's db_port
+  DB_DATABASE: "cashonrails"
+
+secretRefs:
+  - app-db-credentials
+  - app-secrets
+
+migration:
+  command: ["php", "artisan", "migrate", "--force"]

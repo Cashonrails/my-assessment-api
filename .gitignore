@@ -25,3 +25,20 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Terraform (terraform/)
+**/.terraform/
+**/.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+terraform/**/terraform.tfvars
+terraform/**/*.auto.tfvars
+terraform/**/backend.hcl
+terraform/**/.infracost/
+/.infracost/
